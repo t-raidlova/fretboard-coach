@@ -1,5 +1,7 @@
 # Fretboard Coach
 
+https://t-raidlova.github.io/fretboard-coach/
+
 Learn every note on your bass, one string at a time, at your own pace. Tap (or click) the fret on screen, or play the note on your bass and the app listens.
 
 ## Run
