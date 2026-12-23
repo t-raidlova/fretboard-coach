@@ -148,9 +148,10 @@ h1 { text-wrap: balance; font-weight: 400; font-size: 32px; line-height: 40px; l
 .neck-wrap { position: relative; }
 .neck-scroll { overflow-x: auto; margin: -12px calc(-1 * var(--space-24)) 0; padding: 12px var(--space-24) 0 0; /* room for the ✕ above the top string */ scrollbar-width: none; }
 .neck-scroll::-webkit-scrollbar { display: none; }
-.neck-row { --names: calc(var(--space-24) + 28px); display: flex; justify-content: center; }
-.neck-row .fretboard { flex: 1; }
-.string-names { position: sticky; left: 0; z-index: 1; flex: none; width: var(--names); background: var(--bg-base); }
+.neck-row { --names: calc(var(--space-24) + 28px); display: flex; }
+/* Auto margins centre a short neck; unlike justify-content they never push the start of a long one out of reach. */
+.neck-row .fretboard { flex: 1; margin-right: auto; }
+.string-names { position: sticky; left: 0; margin-left: auto; z-index: 1; flex: none; width: var(--names); background: var(--bg-base); }
 .string-names span { position: absolute; right: 8px; transform: translateY(-50%); font: 400 14px var(--mono); color: var(--text-secondary); }
 .neck-fade { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--space-24)); width: 48px; pointer-events: none; background: linear-gradient(to right, transparent, var(--bg-base)); }
 .fretboard { position: relative; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
