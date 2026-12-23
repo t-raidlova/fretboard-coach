@@ -1,21 +1,7 @@
-// Small shared pieces: note names, icons, buttons.
-import { useSyncExternalStore, type ReactNode } from 'react'
+// Small shared pieces: text with accidentals, icons, buttons, progress, media queries, focus.
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 
-// IBM Plex has no ♯ / ♭ glyphs, so accidentals get their own font (see .acc in styles.css).
-export function NoteName({ name }: { name: string }) {
-  const sign = name.match(/[♯♭]/)?.[0]
-  if (!sign) return <>{name}</>
-  const [before, after] = name.split(sign)
-  return (
-    <>
-      {before}
-      <span className="acc">{sign}</span>
-      {after}
-    </>
-  )
-}
-
-// Renders every ♯ / ♭ in a sentence with the accidental font.
+// Any text with ♯ or ♭ in it. IBM Plex has no such glyphs, so they get their own font (see .acc in styles.css).
 export function Text({ children }: { children: string }) {
   return (
     <>
@@ -41,6 +27,14 @@ export const MicIcon = () =>
     </>,
   )
 
+export const SoundIcon = ({ on }: { on: boolean }) =>
+  icon(
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+      <path d={on ? 'M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11' : 'M16 9.5l5 5M21 9.5l-5 5'} />
+    </>,
+  )
+
 type ButtonProps = { kind?: 'primary' | 'secondary' | 'tertiary'; onClick: () => void; children: ReactNode }
 
 export const Button = ({ kind = 'primary', onClick, children }: ButtonProps) => (
@@ -60,7 +54,7 @@ export function Progress({ done, total, current, label }: { done: number; total:
   )
 }
 
-// Live input level, so the player can see the app hears the bass.
+// Live input level, so the player can see the app hears the instrument.
 export function LevelMeter({ level }: { level: number }) {
   const value = Math.min(1, level * 10)
   const word = value > 0.15 ? 'GOOD' : value > 0.03 ? 'LOW' : 'NONE'
@@ -85,6 +79,20 @@ export function useMedia(query: string): boolean {
     },
     () => window.matchMedia(query).matches,
   )
+}
+
+// A new screen starts at the top with focus on its heading, so the keyboard and a screen reader start there too.
+export function useScreenFocus(screen: string) {
+  const last = useRef(screen)
+  useEffect(() => {
+    if (last.current === screen) return
+    last.current = screen
+    window.scrollTo(0, 0)
+    const heading = document.querySelector('h1')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }, [screen])
 }
 
 // With a mouse or trackpad the copy says "click", on a touch screen "tap".

@@ -17,12 +17,13 @@ export function recordFirstTry(progress: Progress, key: string, correct: boolean
   return { ...progress, [key]: next }
 }
 
-export type LessonCount = { known: number; total: number; started: boolean }
+export type LessonCount = { known: number; oneAway: number; total: number; started: boolean }
 
 export function lessonCount(progress: Progress, lesson: Lesson): LessonCount {
   const keys = lessonPositions(lesson).map(positionKey)
   return {
     known: keys.filter((k) => isKnown(progress[k])).length,
+    oneAway: keys.filter((k) => progress[k]?.streak === KNOWN_STREAK - 1).length,
     total: keys.length,
     started: keys.some((k) => (progress[k]?.seen ?? 0) > 0),
   }
@@ -36,9 +37,4 @@ export const isLessonDone = (progress: Progress, lesson: Lesson) => {
 // The path recommends the first lesson that isn't done. Nothing is locked.
 export function recommendedLesson(lessons: Lesson[], progress: Progress): Lesson | undefined {
   return lessons.find((l) => !isLessonDone(progress, l))
-}
-
-export function nextLessonAfter(lessons: Lesson[], lesson: Lesson): Lesson | undefined {
-  const i = lessons.findIndex((l) => l.id === lesson.id)
-  return i < 0 ? undefined : lessons[i + 1]
 }

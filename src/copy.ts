@@ -4,31 +4,40 @@ import { noteAt, noteName, type Instrument, type Position } from './theory'
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const word = (n: number) => WORDS[n] ?? String(n)
 
-const ordinal = (n: number) => {
-  const tens = n % 100
-  const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
-  return `${n}${suffix}`
-}
-
-
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-// "the 5th fret" or "the open string"
-export const fretPhrase = (fret: number) => (fret === 0 ? 'the open string' : `the ${ordinal(fret)} fret`)
+// "low " or "high " where two strings share a name (guitar), otherwise nothing.
+export const stringSide = ({ stringNames }: Instrument, string: number) => {
+  const name = stringNames[string] ?? ''
+  if (stringNames.indexOf(name) === stringNames.lastIndexOf(name)) return ''
+  return string === stringNames.indexOf(name) ? 'low ' : 'high '
+}
 
-export const stringName = (instrument: Instrument, string: number) => `${instrument.stringNames[string] ?? '?'} string`
+export const stringName = (instrument: Instrument, string: number) => `${stringSide(instrument, string)}${instrument.stringNames[string] ?? '?'} string`
 
 export const stringHint = (instrument: Instrument, string: number) => `on the ${stringName(instrument, string)}`
+
+// What the voice says. The string only when it can change from note to note.
+// The full stop matters: a voice reads a lone "C" as "capital C", but "C." as the letter.
+export const spokenNote = (instrument: Instrument, at: Position, withString: boolean) => {
+  const name = noteName(noteAt(instrument, at)).replace('♯', ' sharp').replace('♭', ' flat')
+  return withString ? `${name}, ${stringName(instrument, at.string)}` : `${name}.`
+}
 
 // After a wrong tap: name what was tapped, nothing more (no direction: the player finds the note).
 export const wrongSentence = (instrument: Instrument, tapped: Position) => `That’s ${noteName(noteAt(instrument, tapped))}. Try again.`
 
-const where = (name: string, fret: number) => `${name} is ${fret === 0 ? 'the open string' : `on ${fretPhrase(fret)}`}.`
+const ORDINALS = ['', '1st', '2nd', '3rd']
+const where = (name: string, fret: number) => `${name} is ${fret === 0 ? 'the open string' : `on the ${ORDINALS[fret] ?? `${fret}th`} fret`}.`
 
-export const shownSentence = (name: string, fret: number, playing: boolean, clicks: boolean) =>
-  `${where(name, fret)} ${playing ? 'Play' : clicks ? 'Click' : 'Tap'} it to go on.`
+// `act` is what the player does here: Click, Tap or Play.
+export const shownSentence = (name: string, fret: number, act: string) => `${where(name, fret)} ${act} it to go on.`
 
-export const gotItSentence = (name: string, fret: number) => `${where(name, fret)} It comes back later in this lesson.`
+export const gotItSentence = (name: string, fret: number, comesBack: boolean) => `${where(name, fret)}${comesBack ? ' It comes back later in this lesson.' : ''}`
+
+export const otherStringSentence = (instrument: Instrument, string: number) => `Right note, wrong string. Find it ${stringHint(instrument, string)}.`
+
+export const lostSentence = ({ word }: Instrument, act: string) => `Your ${word} got disconnected. ${act} the frets, or connect it again.`
 
 // Heading of the end screen. stillMixedUp: notes missed in this session that are not known yet.
 export function endHeading(lessonTitle: string, lessonDone: boolean, stillMixedUp: number): string {

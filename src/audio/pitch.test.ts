@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { frequencyToMidi, midiToFrequency } from '../theory'
-import { detectPitch, NEW_TRACKER, trackNote, type NoteTracker } from './pitch'
+import { frequencyToMidi } from '../theory'
+import { detectPitch, NEW_TRACKER, reduce, reduction, trackNote, trackSilence, type NoteTracker } from './pitch'
+
+const midiToFrequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
 const SAMPLE_RATE = 48000
 const SIZE = 4096
@@ -42,6 +44,28 @@ describe('pitch detection', () => {
     expect(detectedMidi(tone(midiToFrequency(28), [1], 44100), 44100)).toBeCloseTo(28, 1)
   })
 
+  it('covers a 5-string bass and a guitar, from the low B to the high E at fret 12', () => {
+    for (const rate of [44100, 48000]) {
+      for (const midi of [23, 24, 40, 64, 76]) {
+        expect(Math.abs(detectedMidi(tone(midiToFrequency(midi), [1], rate), rate)! - midi)).toBeLessThan(0.1)
+        expect(Math.abs(detectedMidi(tone(midiToFrequency(midi), [0.4, 1, 0.7, 0.3], rate), rate)! - midi)).toBeLessThan(0.1)
+      }
+    }
+  })
+
+  it('hears the low strings through an audio interface at 88.2, 96 or 192 kHz', () => {
+    for (const rate of [88200, 96000, 192000]) {
+      const step = reduction(rate)
+      for (const midi of [23, 28, 76]) {
+        const f = midiToFrequency(midi)
+        const samples = Float32Array.from({ length: SIZE * step }, (_, i) => 0.3 * Math.sin((2 * Math.PI * f * i) / rate))
+        expect(Math.abs(detectedMidi(reduce(samples, step), rate / step)! - midi)).toBeLessThan(0.1)
+      }
+    }
+    expect(reduction(44100)).toBe(1)
+    expect(detectedMidi(tone(midiToFrequency(28), [1], 96000), 96000)).toBeNull() // why it is needed
+  })
+
   it('finds the fundamental when overtones are stronger (no octave error)', () => {
     // Bass-like: weak fundamental, strong 2nd and 3rd harmonics.
     expect(detectedMidi(tone(midiToFrequency(28), [0.4, 1, 0.7, 0.3]))).toBeCloseTo(28, 1)
@@ -61,11 +85,11 @@ describe('pitch detection', () => {
 })
 
 describe('note tracker', () => {
-  const run = (notes: (number | null)[]) => {
+  const run = (notes: (number | null)[], level: (i: number) => number = () => 0.1) => {
     let t: NoteTracker = NEW_TRACKER
     const onsets: number[] = []
-    for (const n of notes) {
-      const [next, onset] = trackNote(t, n)
+    for (const [i, n] of notes.entries()) {
+      const [next, onset] = trackNote(t, n, level(i))
       t = next
       if (onset !== null) onsets.push(onset)
     }
@@ -76,11 +100,32 @@ describe('note tracker', () => {
     expect(run([28, 28, 28, 28, 28, 28])).toEqual([28])
   })
 
+  it('takes the same note again only if the string went silent while the app was speaking', () => {
+    const rung: NoteTracker = { note: 33, count: 9, fired: true, last: 33, quietest: 0.1 }
+    const replay = (t: NoteTracker) => {
+      let onset: number | null = null
+      for (let i = 0; i < 3; i++) {
+        const [next, o] = trackNote(t, 33, 0.1)
+        t = next
+        onset ??= o
+      }
+      return onset
+    }
+    expect(replay(trackSilence(rung, 0.1))).toBeNull() // still ringing: not a new answer
+    expect(replay(trackSilence(rung, 0))).toBe(33)
+  })
+
   it('ignores short glitches', () => {
     expect(run([28, 40, 28, 28])).toEqual([])
   })
 
-  it('fires again after a new note or a pause', () => {
-    expect(run([28, 28, 28, 33, 33, 33, null, 33, 33, 33])).toEqual([28, 33, 33])
+  it('fires again after a new note, or the same one plucked again', () => {
+    expect(run([28, 28, 28, 33, 33, 33, null, 33, 33, 33], (i) => (i === 6 ? 0.01 : 0.1))).toEqual([28, 33, 33])
+  })
+
+  it('does not take a string that dies away for new notes', () => {
+    // The pitch drops out, comes back, slips a semitone and an octave, while the sound only gets quieter.
+    const dying = [33, 33, 33, null, 33, 33, 33, 34, 34, 34, 45, 45, 45, null, 33, 33, 33]
+    expect(run(dying, (i) => 0.1 * 0.9 ** i)).toEqual([33])
   })
 })

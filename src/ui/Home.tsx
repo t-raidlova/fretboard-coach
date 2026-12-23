@@ -1,20 +1,24 @@
-// One screen for first launch and for coming back: what this is, how far up the neck, the lessons, one button.
+// One screen for first launch and for coming back: what this is, what you play, how far up the neck, the lessons, one button.
 import { MAX_FRET, MIN_FRET, type Lesson } from '../lessons'
 import { isLessonDone, lessonCount, type Progress } from '../progress'
+import { INSTRUMENTS, type Instrument, type InstrumentId } from '../theory'
 import { Button, CheckIcon, ChevronIcon } from './bits'
 
 type Props = {
+  instrument: Instrument
   lessons: Lesson[]
   progress: Progress
+  connected: boolean
   recommended: Lesson
   maxFret: number
   justSaved: boolean
+  onInstrument: (id: InstrumentId) => void
   onMaxFret: (fret: number) => void
   onStart: (lesson: Lesson) => void
   onConnect: () => void
 }
 
-export function Home({ lessons, progress, recommended, maxFret, justSaved, onMaxFret, onStart, onConnect }: Props) {
+export function Home({ instrument, lessons, progress, connected, recommended, maxFret, justSaved, onInstrument, onMaxFret, onStart, onConnect }: Props) {
   const started = Object.keys(progress).length > 0
 
   return (
@@ -25,12 +29,23 @@ export function Home({ lessons, progress, recommended, maxFret, justSaved, onMax
         </p>
         <h1>
           Know every note <br />
-          on your bass
+          on your {instrument.word}
         </h1>
         <p className="muted">One string at a time, at your own pace.</p>
       </header>
 
       <section className="lessons" aria-label="Lessons">
+        <fieldset className="instruments">
+          <legend className="mono">WHAT DO YOU PLAY?</legend>
+          <div className="segments">
+            {Object.values(INSTRUMENTS).map(({ id, label }) => (
+              <label key={id}>
+                <input type="radio" name="instrument" className="sr-only" checked={id === instrument.id} onChange={() => onInstrument(id)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="frets">
           <h2 className="mono" id="frets-label">
             FRETS
@@ -63,11 +78,13 @@ export function Home({ lessons, progress, recommended, maxFret, justSaved, onMax
       </section>
 
       <div className="home-action">
-        <Button onClick={() => onStart(recommended)}>{started ? `Continue: ${recommended.title}` : 'Start lesson 1'}</Button>
+        <div className="home-main">
+          <Button onClick={() => onStart(recommended)}>{started ? `Continue: ${recommended.title}` : 'Start lesson 1'}</Button>
+        </div>
         {/* First launch only: later the lesson's top bar is the way in. */}
-        {!started && (
+        {!started && !connected && (
           <Button kind="secondary" onClick={onConnect}>
-            Connect your bass first
+            Connect your {instrument.word} first
           </Button>
         )}
       </div>

@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { unlockAudio, useMic } from './audio/mic'
 import { buildLessons, type Lesson } from './lessons'
 import { recommendedLesson } from './progress'
 import { load, save, type Saved } from './storage'
-import { BASS } from './theory'
+import { INSTRUMENTS } from './theory'
 import { Home } from './ui/Home'
 import { LessonEnd } from './ui/LessonEnd'
 import { Practice } from './ui/Practice'
+import { useScreenFocus } from './ui/bits'
 
 type Screen =
   | { name: 'home'; justSaved?: boolean }
@@ -16,23 +17,42 @@ type Screen =
 const SAVED_NOTICE_MS = 3000
 
 export function App() {
-  const instrument = BASS
   const [saved, setSaved] = useState<Saved>(load)
+  const instrument = INSTRUMENTS[saved.instrument]
+  const progress = saved.progress[saved.instrument]
   const lessons = useMemo(() => buildLessons(instrument, saved.maxFret), [instrument, saved.maxFret])
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const connected = saved.connected.includes(instrument.id)
   const mic = useMic()
+  useScreenFocus(screen.name)
 
   useEffect(() => save(saved), [saved])
-  const update = useCallback((change: (s: Saved) => Saved) => setSaved(change), [])
+
+  // Practised in another tab: take that progress over, or the next save here would erase it.
+  useEffect(() => {
+    if (screen.name !== 'home') return
+    const sync = () => setSaved(load())
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [screen.name])
 
   // Microphone access only starts from a click (and only after the player set it up).
   async function start(lesson: Lesson, setupFirst = false) {
     if (setupFirst) return setScreen({ name: 'practice', lesson, run: Date.now(), setupFirst })
-    if (saved.input === 'play') {
-      unlockAudio()
-      if (!(await mic.start(saved.deviceId))) setSaved((s) => ({ ...s, input: 'tap' }))
+    const play = saved.input === 'play' && connected
+    if (saved.sound || play) unlockAudio()
+    if (play) {
+      const listening = await mic.start(saved.deviceId)
+      if (listening === null) return // clicked again: the later click goes on
+      if (!listening) setSaved((s) => ({ ...s, input: 'tap' }))
     }
     setScreen({ name: 'practice', lesson, run: Date.now() })
+  }
+
+  // A lesson still waiting for the microphone was built for the old choice: drop it.
+  function choose(change: Partial<Saved>) {
+    mic.stop()
+    setSaved((s) => ({ ...s, ...change }))
   }
 
   useEffect(() => {
@@ -42,18 +62,21 @@ export function App() {
   }, [screen])
 
   // When every lesson is done, All strings stays the one to keep fresh.
-  const recommended = recommendedLesson(lessons, saved.progress) ?? (lessons.at(-1) as Lesson)
+  const recommended = recommendedLesson(lessons, progress) ?? (lessons.at(-1) as Lesson)
 
   switch (screen.name) {
     case 'home':
       return (
         <Home
+          instrument={instrument}
           lessons={lessons}
-          progress={saved.progress}
+          progress={progress}
+          connected={connected}
           recommended={recommended}
           maxFret={saved.maxFret}
           justSaved={!!screen.justSaved}
-          onMaxFret={(maxFret) => setSaved((s) => ({ ...s, maxFret }))}
+          onInstrument={(id) => choose({ instrument: id })}
+          onMaxFret={(maxFret) => choose({ maxFret })}
           onStart={(l) => void start(l)}
           onConnect={() => void start(recommended, true)}
         />
@@ -66,7 +89,7 @@ export function App() {
           lesson={screen.lesson}
           setupFirst={screen.setupFirst}
           saved={saved}
-          update={update}
+          update={setSaved}
           mic={mic}
           onExit={() => {
             mic.stop()
@@ -84,10 +107,13 @@ export function App() {
           instrument={instrument}
           lessons={lessons}
           lesson={screen.lesson}
-          progress={saved.progress}
+          progress={progress}
           mixedUp={screen.mixedUp}
           onStart={(l) => void start(l)}
-          onHome={() => setScreen({ name: 'home' })}
+          onHome={() => {
+            mic.stop() // "Keep going" may still be waiting for the microphone
+            setScreen({ name: 'home' })
+          }}
         />
       )
   }

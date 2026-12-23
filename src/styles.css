@@ -13,22 +13,23 @@
   --wrong-fill: #3a3548;
   --wrong-text: #d6d2e4;
   --neck: #17141f;
-  --fret: #3a3548;
-  --string: #5e5873;
+  --fret: #4b4659;
+  --string: #68627c; /* 3.1:1 on the neck */
   --track: #67617d; /* empty progress segments: 3.2:1 on bg/base */
-  --inlay: #2c2838;
+  --inlay: #676276; /* 3.1:1 on the neck */
   --nut: #9a94aa;
+  --highlight-pink: #e0709a; /* tuning needle */
 
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
   --space-24: 24px;
-  --space-32: 32px;
   --space-40: 40px;
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-pill: 999px;
 
   --sans: 'IBM Plex Sans', system-ui, sans-serif;
@@ -48,6 +49,7 @@ h1, h2, p, ul { margin: 0; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
+h1:focus { outline: none; } /* focused by the app, not by the player */
 :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 
 .mono { font: 500 13px/16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -56,8 +58,7 @@ button:disabled { cursor: default; }
 .strong { color: var(--text-primary); }
 .small { font-size: 14px; line-height: 20px; }
 .acc { font-family: var(--music); font-size: 1.3em; line-height: 0; -webkit-text-stroke: 0.015em currentColor; paint-order: stroke fill; } /* Noto Music's ♯ is thin next to Plex: a stroke matches the letter's weight */
-h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; }
-.desktop-only { display: none; }
+h1 { text-wrap: balance; font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; }
 
 /* Screen: a phone-width column, centered. */
 .screen {
@@ -77,14 +78,14 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .btn-primary { background: var(--accent-primary); color: var(--accent-on); }
 .btn-secondary { background: transparent; border: 1px solid var(--accent-primary); color: var(--accent-subtle); }
 .btn-tertiary { background: transparent; color: var(--accent-primary); min-height: 48px; }
-.actions { display: flex; flex-direction: column; gap: var(--space-12); }
-.actions.bottom, .home-action { margin-top: auto; }
-.home-action { display: flex; flex-direction: column; gap: var(--space-12); }
+.actions, .home-action { display: flex; flex-direction: column; gap: var(--space-12); }
+.actions.bottom { margin-top: auto; }
 
 .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 48px; min-height: 48px; margin: -12px; padding: 12px; background: none; border: 0; color: var(--text-secondary); }
+.icon-btn.sound { margin-left: auto; margin-right: -8px; }
+.icon-btn.sound.on { color: var(--accent-primary); }
 .connect-pill {
-  /* 36 px pill, 48 px tall hit area (the transparent border-box padding around it) */
   display: inline-flex; align-items: center; gap: var(--space-8); flex: none; height: 36px; margin: 6px 0;
   padding: 0 var(--space-16) 0 var(--space-12); border-radius: var(--radius-pill);
   border: 1px solid var(--accent-primary); background: transparent; color: var(--accent-subtle);
@@ -97,8 +98,14 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 
 /* Home */
 .home .lessons { display: flex; flex-direction: column; gap: var(--space-12); }
-.home .group { display: flex; flex-direction: column; gap: var(--space-12); }
 .home h2 { color: var(--text-secondary); }
+/* A segmented choice: one pill, the chosen part filled (outlines are for the lesson to do next). Native radios, so arrow keys work. */
+.instruments { min-width: 0; margin: 0; padding: 0; border: 0; }
+.instruments legend { padding: 0; margin-bottom: var(--space-8); color: var(--text-secondary); }
+.segments { display: flex; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-pill); background: var(--bg-surface); position: relative; }
+.instruments label { flex: 1 1 auto; position: relative; display: grid; place-items: center; min-height: 44px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--text-secondary); cursor: pointer; }
+.instruments label:has(:checked) { background: var(--accent-strong); color: var(--text-primary); }
+.instruments label:has(:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .frets { display: flex; align-items: center; justify-content: space-between; }
 .stepper { display: flex; align-items: center; gap: var(--space-8); }
 .stepper output { min-width: 48px; text-align: center; color: var(--text-primary); }
@@ -132,18 +139,18 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .seg.done { background: var(--accent-primary); }
 .seg.current { background: var(--accent-strong); }
 
-.note-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-16); border-radius: var(--radius-lg, 24px); background: var(--bg-surface); text-align: center; }
+.note-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-16); border-radius: var(--radius-lg); background: var(--bg-surface); text-align: center; }
 .note { font-weight: 500; font-size: 112px; line-height: 112px; color: var(--accent-primary); }
 .note .acc { font-size: 0.6em; vertical-align: 0.35em; -webkit-text-stroke-width: 0.05em; }
 .practice-neck { display: flex; flex-direction: column; gap: var(--space-16); flex: 1; }
 .practice { gap: var(--space-16); padding-top: var(--space-24); }
 
 .neck-wrap { position: relative; }
-.neck-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--space-24)); padding: 0 var(--space-24) 0 0; scrollbar-width: none; }
+.neck-scroll { overflow-x: auto; margin: -12px calc(-1 * var(--space-24)) 0; padding: 12px var(--space-24) 0 0; /* room for the ✕ above the top string */ scrollbar-width: none; }
 .neck-scroll::-webkit-scrollbar { display: none; }
-.neck-row { display: flex; }
+.neck-row { --names: calc(var(--space-24) + 28px); display: flex; justify-content: center; }
 .neck-row .fretboard { flex: 1; }
-.string-names { position: sticky; left: 0; z-index: 1; flex: none; width: calc(var(--space-24) + 28px); background: var(--bg-base); }
+.string-names { position: sticky; left: 0; z-index: 1; flex: none; width: var(--names); background: var(--bg-base); }
 .string-names span { position: absolute; right: 8px; transform: translateY(-50%); font: 400 14px var(--mono); color: var(--text-secondary); }
 .neck-fade { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--space-24)); width: 48px; pointer-events: none; background: linear-gradient(to right, transparent, var(--bg-base)); }
 .fretboard { position: relative; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -157,20 +164,20 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .fretboard .inlay { fill: var(--inlay); }
 .fret-numbers { position: absolute; left: 0; right: 0; pointer-events: none; }
 .fret-numbers span { position: absolute; top: 50%; transform: translate(-50%, -50%); font: 400 14px var(--mono); color: var(--text-secondary); }
-.pos { position: absolute; display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent; }
+.pos { position: absolute; display: grid; place-items: center; align-content: center; padding: 0; background: none; border: 0; border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent; }
 .pos::before { content: ''; grid-area: 1 / 1; width: 75%; aspect-ratio: 1; border-radius: var(--radius-pill); transition: background-color 120ms; }
 /* Keyboard focus: a true circle on ::before (the button itself is a tall rectangle, so its outline would be an oval). */
 .pos:focus-visible { outline: none; }
 .pos:focus-visible::before { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
-.pos:not(:disabled):active::before { background: color-mix(in srgb, var(--accent-primary) 22%, transparent); }
-.marker { grid-area: 1 / 1; white-space: nowrap; display: grid; place-items: center; width: 75%; aspect-ratio: 1; border-radius: var(--radius-pill); font-weight: 500; font-size: 16px; }
+.pos:active::before { background: color-mix(in srgb, var(--accent-primary) 22%, transparent); }
+.marker { position: relative; grid-area: 1 / 1; white-space: nowrap; display: grid; place-items: center; width: 75%; aspect-ratio: 1; border-radius: var(--radius-pill); font-weight: 500; font-size: 16px; }
 .marker.found { background: var(--accent-primary); color: var(--accent-on); }
 /* Shown after a second miss: an outline that pulses, so it reads as "tap here", not as an answer. */
 .marker.target { background: var(--bg-base); color: var(--accent-primary); border: 2px solid var(--accent-primary); animation: beckon 1.4s ease-in-out infinite; }
 @keyframes beckon { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent-primary) 30%, transparent); } }
-.marker { position: relative; }
 .marker.wrong { background: var(--wrong-fill); color: var(--wrong-text); border: 1.5px solid var(--wrong-text); }
-.marker-x { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--bg-base); border: 1.5px solid var(--wrong-text); }
+/* Centred above the marker, so it never covers a ♯ or ♭. */
+.marker-x { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--bg-base); border: 1.5px solid var(--wrong-text); }
 .marker-x .icon { width: 12px; height: 12px; stroke-width: 2; }
 .marker .acc { font-size: 1.1em; }
 
@@ -178,9 +185,11 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .feedback .mono { color: var(--text-secondary); }
 .verdict { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent-primary); color: var(--accent-on); }
 .verdict .icon { width: 32px; height: 32px; stroke-width: 2.5; }
+.heard { display: flex; align-items: center; gap: var(--space-8); font-weight: 500; font-size: 48px; line-height: 56px; color: var(--wrong-text); }
+.heard .acc { font-size: 0.7em; vertical-align: 0.25em; -webkit-text-stroke-width: 0.04em; }
+.heard .icon { width: 32px; height: 32px; stroke-width: 2.5; }
 .feedback .verdict-label { color: var(--accent-primary); }
 .sentence { font-size: 20px; line-height: 28px; color: var(--accent-subtle); }
-.sentence.muted { color: var(--text-secondary); }
 .practice .actions { margin-top: auto; }
 .level { display: flex; align-items: center; gap: var(--space-12); }
 .level-track { flex: 1; height: 6px; border-radius: var(--radius-xs); background: var(--bg-raised); overflow: hidden; }
@@ -199,11 +208,20 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .dots { display: flex; gap: var(--space-4); }
 .dot { width: 8px; height: 8px; border-radius: var(--radius-pill); border: 1.5px solid var(--track); }
 .dot.on { background: var(--accent-primary); border-color: var(--accent-primary); }
+.string-group { border-top: 1px solid var(--border-subtle); }
+.string-group summary { display: flex; align-items: center; gap: var(--space-8); min-height: 48px; cursor: pointer; list-style: none; }
+.string-group summary::-webkit-details-marker { display: none; }
+.string-group summary span:first-child { flex: 1; font-weight: 500; }
+.string-group summary .mono { text-transform: none; letter-spacing: 0; }
+.string-group summary .icon { width: 20px; height: 20px; color: var(--text-secondary); }
+.string-group[open] summary .icon { transform: rotate(180deg); }
+.string-group .note-dots { padding-bottom: var(--space-12); }
 .chip { padding: var(--space-4) var(--space-12); border-radius: var(--radius-pill); background: var(--bg-raised); color: var(--accent-subtle); text-transform: none; }
 
 /* Setup */
-.choices { display: flex; flex-direction: column; gap: var(--space-12); }
-.choice { display: flex; gap: var(--space-12); align-items: flex-start; padding: var(--space-16); border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-subtle); text-align: left; }
+.choices { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.choice:has(:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.choice { cursor: pointer; position: relative; display: flex; gap: var(--space-12); align-items: flex-start; padding: var(--space-16); border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-subtle); text-align: left; }
 .choice.on { background: var(--bg-raised); border-color: var(--accent-primary); }
 .choice strong { display: block; font-weight: 500; margin-bottom: var(--space-4); }
 .radio { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-pill); border: 1.5px solid var(--text-secondary); }
@@ -211,17 +229,28 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 .radio .icon { width: 16px; height: 16px; stroke-width: 2.5; }
 .field { display: flex; flex-direction: column; gap: var(--space-8); }
 .field select { min-height: 48px; padding: 0 var(--space-12); border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.setup-body.tune { display: flex; flex-direction: column; gap: var(--space-24); }
 .tuner { display: flex; flex-direction: column; gap: var(--space-8); }
 .tuner-track { position: relative; height: 24px; border-bottom: 1px solid var(--border-subtle); }
 .tuner-zone { position: absolute; left: 40%; width: 20%; top: 4px; bottom: 4px; border-radius: var(--radius-xs); background: var(--bg-raised); }
-.tuner-needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #e0709a; }
+.tuner-needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--highlight-pink); }
 .tuner-labels { display: flex; justify-content: space-between; }
+
+/* Phones: the list can be longer than the screen, the main button stays in reach. */
+@media (max-width: 899px) {
+  .home { padding-top: var(--space-24); padding-bottom: var(--space-16); }
+  .home .lessons { margin-bottom: calc(-1 * var(--space-24)); } /* .home-main brings its own space */
+  .home-action { display: contents; }
+  .home-main { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--space-24)) 0; padding: var(--space-12) var(--space-24) max(var(--space-12), env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg-base) var(--space-12)); }
+  .home-main + .btn { margin-top: calc(-1 * var(--space-24)); }
+}
 
 /* Small phones (iPhone SE, 667 px tall): a tighter lesson so Next note stays on screen. */
 @media (max-width: 899px) and (max-height: 700px) {
-  .practice { padding-top: var(--space-24); padding-bottom: var(--space-16); gap: var(--space-12); }
+  .practice { padding-bottom: var(--space-16); gap: var(--space-12); }
   .practice .note-card { padding: var(--space-8) var(--space-16); gap: 0; }
   .practice .note { font-size: 88px; line-height: 92px; }
+  .practice.many .note { font-size: 64px; line-height: 68px; } /* 5 or 6 strings need the height */
   .practice-neck { gap: var(--space-12); }
   .verdict { width: 48px; height: 48px; }
   .verdict .icon { width: 28px; height: 28px; }
@@ -229,18 +258,16 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
 
 /* Desktop: two columns. */
 @media (min-width: 900px) {
-  .desktop-only { display: block; }
   .screen { max-width: 1120px; padding: 96px 80px; }
   .home { display: grid; grid-template-columns: 400px 1fr; grid-template-areas: 'intro lessons' 'action lessons'; grid-template-rows: auto 1fr; column-gap: 96px; align-content: start; padding-top: 152px; } /* starts a little below the lesson top bar (96) */
-  .home-intro { grid-area: intro; display: flex; flex-direction: column; gap: var(--space-12); }
+  .home-intro { grid-area: intro; align-self: start; display: flex; flex-direction: column; gap: var(--space-12); }
   .home .lessons { grid-area: lessons; }
   .home-action { grid-area: action; align-self: start; margin-top: var(--space-40); max-width: 360px; }
-  .home-intro { align-self: start; }
   h1 { font-size: 40px; line-height: 48px; }
   .practice { display: grid; grid-template-columns: 360px 1fr; grid-template-rows: auto 1fr; column-gap: 64px; row-gap: var(--space-40); }
-  .practice .note-card { padding: var(--space-40) var(--space-24); gap: var(--space-8); }
+  .practice .note-card { align-self: start; padding: var(--space-40) var(--space-24); gap: var(--space-8); }
   .practice .topbar { grid-column: 1 / -1; }
-  .practice .note-card { align-self: start; }
+  .practice-neck { min-width: 0; } /* a long neck scrolls inside its column */
   .end { max-width: 520px; }
   /* Setup follows Home and lessons: what to do and the buttons on the left, the choices or the tuner on the right. */
   /* 400 + 96 + 480 centred like Home, both columns start just under the top bar; the top bar keeps the full width. */
@@ -248,9 +275,15 @@ h1 { font-weight: 400; font-size: 32px; line-height: 40px; letter-spacing: -0.01
   .setup .topbar { grid-area: top; margin-bottom: var(--space-24); }
   .setup-intro { grid-area: intro; align-self: start; gap: var(--space-12); }
   .setup-body { grid-area: body; align-self: start; justify-self: end; width: 480px; }
-  .setup-body.tune { display: flex; flex-direction: column; gap: var(--space-24); }
   .setup .actions.bottom { grid-area: action; align-self: start; margin-top: 0; max-width: 360px; }
   .actions.bottom .btn { max-width: 360px; }
+}
+
+/* A low browser window (small laptops): less air, so the feedback stays on screen. */
+@media (min-width: 900px) and (max-height: 780px) {
+  .screen { padding-top: var(--space-40); padding-bottom: var(--space-40); }
+  .home { padding-top: 64px; }
+  .practice { row-gap: var(--space-24); }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
