@@ -78,8 +78,8 @@ export function Setup({ instrument, mic, deviceId: savedDevice, onClose, onDone 
           <fieldset className="choices setup-body">
             <legend className="sr-only">How do you play?</legend>
             {[
-              { value: false, title: 'Out loud', text: `Amp or acoustic ${word}. This device’s microphone listens. Keep it within 1–2 m of the amp.` },
               { value: true, title: 'Cable', text: 'Into an audio interface. The cleanest signal. Plug the interface into this device first.' },
+              { value: false, title: 'Out loud', text: `Amp or acoustic ${word}. This device’s microphone listens. Keep it within 1–2 m of the amp.` },
             ].map((c) => (
               <label key={c.title} className={`choice${cable === c.value ? ' on' : ''}`}>
                 <input type="radio" name="how" className="sr-only" checked={cable === c.value} onChange={() => setCable(c.value)} />
