@@ -69,7 +69,7 @@ export function App() {
   }, [screen])
 
   // When every lesson is done, All strings stays the one to keep fresh.
-  const recommended = recommendedLesson(lessons, progress) ?? (lessons.at(-1) as Lesson)
+  const recommended = recommendedLesson(lessons, progress, saved.lastLesson[saved.instrument]) ?? (lessons.at(-1) as Lesson)
 
   switch (screen.name) {
     case 'home':

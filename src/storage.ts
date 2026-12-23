@@ -9,6 +9,7 @@ export type InputMode = 'tap' | 'play'
 export type Saved = {
   instrument: InstrumentId
   progress: Record<InstrumentId, Progress>
+  lastLesson: Record<InstrumentId, string> // id of the lesson practised last, '' = none yet
   maxFret: number // lessons go from the open string up to this fret
   input: InputMode
   deviceId: string // chosen audio input; '' = default
@@ -16,7 +17,7 @@ export type Saved = {
   sound: boolean // the app says each note, dings when it is right and knocks when a played one is wrong; off until the player turns it on
 }
 
-export const EMPTY: Saved = { instrument: 'bass4', progress: { bass4: {}, bass5: {}, guitar: {} }, maxFret: DEFAULT_FRET, input: 'tap', deviceId: '', connected: [], sound: false }
+export const EMPTY: Saved = { instrument: 'bass4', progress: { bass4: {}, bass5: {}, guitar: {} }, lastLesson: { bass4: '', bass5: '', guitar: '' }, maxFret: DEFAULT_FRET, input: 'tap', deviceId: '', connected: [], sound: false }
 
 const KEY = 'fretboard-coach:v1'
 const MAX_NOTES = 500
@@ -50,6 +51,9 @@ export function parseSaved(raw: unknown): Saved {
   const read = (id: InstrumentId) => parseProgress(byInstrument[id], INSTRUMENTS[id].tuning.length)
   // Before there was a choice, notes were saved without an instrument: they belong to the 4-string bass.
   const progress = { bass4: { ...parseProgress(byInstrument, 4), ...read('bass4') }, bass5: read('bass5'), guitar: read('guitar') }
+  const last = isRecord(raw.lastLesson) ? raw.lastLesson : {}
+  const lessonId = (id: InstrumentId) => (typeof last[id] === 'string' && /^\w{1,3}$/.test(last[id]) ? last[id] : '')
+  const lastLesson = { bass4: lessonId('bass4'), bass5: lessonId('bass5'), guitar: lessonId('guitar') }
   const instrument = typeof raw.instrument === 'string' && Object.hasOwn(INSTRUMENTS, raw.instrument) ? (raw.instrument as InstrumentId) : EMPTY.instrument
   const maxFret = int(raw.maxFret, MIN_FRET, MAX_FRET) ?? DEFAULT_FRET
   const input: InputMode = raw.input === 'play' ? 'play' : 'tap'
@@ -59,7 +63,7 @@ export function parseSaved(raw: unknown): Saved {
     : raw.connected === true || input === 'play' ? ['bass4'] : []
   // Device ids are opaque browser tokens; keep only a sane length and character set.
   const deviceId = typeof raw.deviceId === 'string' && /^[\w+/=-]{0,200}$/.test(raw.deviceId) ? raw.deviceId : ''
-  return { instrument, progress, maxFret, input, deviceId, connected, sound: raw.sound === true }
+  return { instrument, progress, lastLesson, maxFret, input, deviceId, connected, sound: raw.sound === true }
 }
 
 export function load(): Saved {

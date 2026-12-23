@@ -78,3 +78,11 @@ it('goes from a lesson to Home with the browser’s Back and keeps the progress'
   expect(text()).toContain('Continue: E string')
   expect(Object.keys(load().progress.bass4)).toHaveLength(1)
 })
+
+it('offers the lesson practised last, not the first one on the path', async () => {
+  const dString = [...document.querySelectorAll<HTMLButtonElement>('.row')].find((row) => row.textContent.includes('D string'))!
+  await act(async () => dString.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-pos="2:0"]')!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('[aria-label^="Close lesson"]')!.click())
+  expect(text()).toContain('Continue: D string')
+})

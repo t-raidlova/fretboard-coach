@@ -34,7 +34,9 @@ export const isLessonDone = (progress: Progress, lesson: Lesson) => {
   return c.known === c.total
 }
 
-// The path recommends the first lesson that isn't done. Nothing is locked.
-export function recommendedLesson(lessons: Lesson[], progress: Progress): Lesson | undefined {
-  return lessons.find((l) => !isLessonDone(progress, l))
+// The path recommends the lesson practised last until it is done, then the next one that isn't,
+// going round to the start. Nothing is locked.
+export function recommendedLesson(lessons: Lesson[], progress: Progress, lastId = ''): Lesson | undefined {
+  const from = Math.max(0, lessons.findIndex((l) => l.id === lastId))
+  return [...lessons.slice(from), ...lessons.slice(0, from)].find((l) => !isLessonDone(progress, l))
 }

@@ -72,6 +72,17 @@ describe('progress', () => {
     expect(recommendedLesson(path, p)?.title).toBe('A string')
     expect(lessonCount(p, allStrings).known).toBe(6)
   })
+
+  it('recommends the lesson practised last until it is done, then the next unfinished one', () => {
+    const learn = (p: Progress, i: number) => lessonPositions(path[i]!).reduce((q, pos) => recordFirstTry(recordFirstTry(q, positionKey(pos), true), positionKey(pos), true), p)
+    const title = (p: Progress, last?: string) => recommendedLesson(path, p, last)?.title
+    expect(title({})).toBe('E string')
+    expect(title({}, 'D')).toBe('D string')
+    expect(title(learn({}, 2), 'D')).toBe('G string')
+    expect(title([1, 2, 3].reduce(learn, {}), 'all')).toBe('All strings')
+    expect(title([0, 1, 2, 3].reduce(learn, {}), 'D')).toBeUndefined() // every string known: All strings is done too
+    expect(title({}, 'no such lesson')).toBe('E string')
+  })
 })
 
 describe('session', () => {
@@ -253,11 +264,12 @@ describe('storage', () => {
 
   it('keeps progress per instrument and moves older notes to the 4-string bass', () => {
     const known = { streak: 2, misses: 0, seen: 2 }
-    const saved = { ...EMPTY, instrument: 'guitar', progress: { bass4: { '0:1': known }, bass5: { '4:1': known }, guitar: { '5:3': known } } }
+    const saved = { ...EMPTY, instrument: 'guitar', progress: { bass4: { '0:1': known }, bass5: { '4:1': known }, guitar: { '5:3': known } }, lastLesson: { bass4: 'D', bass5: '', guitar: 'all' } }
     expect(parseSaved(JSON.parse(JSON.stringify(saved)))).toEqual(saved)
     expect(parseSaved({ progress: { '1:2': known } }).progress).toEqual({ ...EMPTY.progress, bass4: { '1:2': known } })
     expect(parseSaved({ progress: { bass4: { '4:1': known }, guitar: { '6:1': known } } }).progress).toEqual(EMPTY.progress)
     expect(parseSaved({ connected: ['guitar', 'x', 3] }).connected).toEqual(['guitar'])
+    expect(parseSaved({ lastLesson: { bass4: 7, guitar: 'x'.repeat(50) } }).lastLesson).toEqual(EMPTY.lastLesson)
     expect(parseSaved({ connected: true }).connected).toEqual(['bass4'])
     for (const instrument of ['toString', 'ukulele', 7]) expect(parseSaved({ instrument }).instrument).toBe('bass4')
   })

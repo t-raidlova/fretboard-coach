@@ -75,7 +75,9 @@ export function Practice({ instrument, lesson, saved, update, mic, onExit, onEnd
     setNotice(null)
     setHeard(heardName ?? null)
     setSession(r.session)
-    if (r.progress !== latest.current.progress) update((s) => ({ ...s, progress: { ...s.progress, [instrument.id]: r.progress } }))
+    if (r.progress !== latest.current.progress) {
+      update((s) => ({ ...s, progress: { ...s.progress, [instrument.id]: r.progress }, lastLesson: { ...s.lastLesson, [instrument.id]: lesson.id } }))
+    }
   }
 
   function next() {
