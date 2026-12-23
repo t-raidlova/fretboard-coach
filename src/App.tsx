@@ -7,7 +7,7 @@ import { INSTRUMENTS } from './theory'
 import { Home } from './ui/Home'
 import { LessonEnd } from './ui/LessonEnd'
 import { Practice } from './ui/Practice'
-import { useScreenFocus } from './ui/bits'
+import { useBack, useScreenFocus } from './ui/bits'
 
 type Screen =
   | { name: 'home'; justSaved?: boolean }
@@ -25,6 +25,13 @@ export function App() {
   const connected = saved.connected.includes(instrument.id)
   const mic = useMic()
   useScreenFocus(screen.name)
+
+  // From a lesson or its end. "Keep going" may still be waiting for the microphone, so stop it there too.
+  function goHome() {
+    mic.stop()
+    setScreen((s) => ({ name: 'home', justSaved: s.name === 'practice' }))
+  }
+  useBack(screen.name !== 'home', goHome)
 
   useEffect(() => save(saved), [saved])
 
@@ -91,10 +98,7 @@ export function App() {
           saved={saved}
           update={setSaved}
           mic={mic}
-          onExit={() => {
-            mic.stop()
-            setScreen({ name: 'home', justSaved: true })
-          }}
+          onExit={goHome}
           onEnd={(mixedUp) => {
             mic.stop()
             setScreen({ name: 'end', lesson: screen.lesson, mixedUp })
@@ -110,10 +114,7 @@ export function App() {
           progress={progress}
           mixedUp={screen.mixedUp}
           onStart={(l) => void start(l)}
-          onHome={() => {
-            mic.stop() // "Keep going" may still be waiting for the microphone
-            setScreen({ name: 'home' })
-          }}
+          onHome={goHome}
         />
       )
   }

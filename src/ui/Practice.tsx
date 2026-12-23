@@ -15,11 +15,12 @@ import { Setup } from './Setup'
 const NEXT_AFTER_MS = 2000
 const READ_MS = 4000 // when there is a place or a sentence to take in
 // String spacing by number of strings, so a bigger neck still leaves room for the feedback under it.
-const ROWS: Record<'wide' | 'wideShort' | 'short' | 'phone', Record<number, number>> = {
+const ROWS: Record<'wide' | 'wideShort' | 'phone' | 'phoneShort' | 'phoneTiny', Record<number, number>> = {
   wide: { 4: 56, 5: 45, 6: 37 },
   wideShort: { 4: 38, 5: 31, 6: 27 },
-  short: { 4: 52, 5: 44, 6: 40 },
   phone: { 4: 64, 5: 54, 6: 46 },
+  phoneShort: { 4: 50, 5: 44, 6: 38 },
+  phoneTiny: { 4: 48, 5: 41, 6: 36 },
 }
 
 type Feedback = { check?: boolean; heard?: string | null; status?: string; sentence?: string }
@@ -50,8 +51,9 @@ export function Practice({ instrument, lesson, saved, update, mic, onExit, onEnd
 
   const playing = saved.input === 'play' && mic.status === 'on'
   const wide = useMedia('(min-width: 900px)')
-  const short = useMedia('(max-height: 700px)') // small phones such as an iPhone SE
-  const low = useMedia('(max-height: 780px)') // a browser window on a small laptop
+  // What is left under the browser's bars: most phones are low, an iPhone SE is tiny. So is a window on a small laptop.
+  const low = useMedia('(max-height: 780px)')
+  const tiny = useMedia('(max-height: 655px)')
   const narrow = useMedia('(max-width: 350px)') // the top bar has to stay on one row
   const clicks = useClicks()
   const act = clicks ? 'Click' : 'Tap'
@@ -239,7 +241,7 @@ export function Practice({ instrument, lesson, saved, update, mic, onExit, onEnd
           activeStrings={single ? lesson.strings : [target.string]}
           markers={markers}
           onTap={submit}
-          row={ROWS[wide ? (low ? 'wideShort' : 'wide') : short ? 'short' : 'phone'][instrument.tuning.length]}
+          row={ROWS[wide ? (low ? 'wideShort' : 'wide') : tiny ? 'phoneTiny' : low ? 'phoneShort' : 'phone'][instrument.tuning.length]}
           minScale={wide ? 0.72 : undefined}
         />
         {playing && <LevelMeter level={mic.reading?.level ?? 0} />}

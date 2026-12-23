@@ -95,5 +95,25 @@ export function useScreenFocus(screen: string) {
   }, [screen])
 }
 
+// While `active`, the browser's Back (or the swipe on a phone) calls `onBack` instead of leaving the app.
+export function useBack(active: boolean, onBack: () => void) {
+  const latest = useRef(onBack)
+  latest.current = onBack
+  useEffect(() => {
+    if (!active) return
+    let used = false
+    const onPop = () => {
+      used = true
+      latest.current()
+    }
+    history.pushState(null, '')
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      if (!used) history.back() // left with a button: take the extra entry away again
+    }
+  }, [active])
+}
+
 // With a mouse or trackpad the copy says "click", on a touch screen "tap".
 export const useClicks = () => useMedia('(hover: hover) and (pointer: fine)')

@@ -100,6 +100,12 @@ export function useMic() {
         source.connect(analyser) // analysed only, not connected to the speakers
         const buffer = new Float32Array(BUFFER_SIZE * step)
         const timer = setInterval(() => {
+          // A call, Siri or another app paused the audio: show no signal rather than the last one, and go on as soon as it is allowed.
+          if (ctx.state !== 'running') {
+            setReading(null)
+            ctx.resume().catch(() => {})
+            return
+          }
           analyser.getFloatTimeDomainData(buffer)
           const samples = reduce(buffer, step)
           const f = detectPitch(samples, ctx.sampleRate / step)

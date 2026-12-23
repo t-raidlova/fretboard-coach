@@ -70,3 +70,11 @@ it('explains a blocked microphone and lets the player go on without it', async (
   await tap(askedFret())
   expect(text()).toContain('CORRECT')
 })
+
+it('goes from a lesson to Home with the browser’s Back and keeps the progress', async () => {
+  await click('Start lesson 1')
+  await tap(askedFret())
+  await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
+  expect(text()).toContain('Continue: E string')
+  expect(Object.keys(load().progress.bass4)).toHaveLength(1)
+})
