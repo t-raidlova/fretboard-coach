@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { unlockAudio, type Mic } from '../audio/mic'
 import { NEW_TRACKER, trackNote, trackSilence, type NoteTracker } from '../audio/pitch'
 import { ding, isAppSounding, knock, say } from '../audio/voice'
-import { capitalize, gotItSentence, lostSentence, otherStringSentence, shownSentence, spokenNote, stringHint, wrongSentence } from '../copy'
+import { capitalize, gotItSentence, lostSentence, otherStringSentence, shownSentence, spokenNote, spokenPlace, stringHint, wrongSentence } from '../copy'
 import type { Lesson } from '../lessons'
 import { answer, comesBack, isAnswered, isOnOtherString, nextPrompt, playedAt, SESSION_LENGTH, startSession, type Session } from '../session'
 import type { Saved } from '../storage'
@@ -71,7 +71,7 @@ export function Practice({ instrument, lesson, saved, update, mic, onExit, onEnd
       return
     }
     // Only for played notes: eyes are on the instrument, and silence could also mean "not heard".
-    if (saved.sound && heardName && r.session.misses > latest.current.session.misses) knock()
+    if (saved.sound && heardName && !isAnswered(r.session.phase)) knock()
     setNotice(null)
     setHeard(heardName ?? null)
     setSession(r.session)
@@ -104,13 +104,17 @@ export function Practice({ instrument, lesson, saved, update, mic, onExit, onEnd
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, session.prompt, setupOpen])
 
-  // Optional sound: the voice says each new note, a ding confirms a right one (a wrong played note knocks, see submit).
+  // Optional sound: the voice says each new note, and its place after the second miss. A ding confirms
+  // a right answer (a wrong played note knocks, see submit).
   const { sound } = saved
   useEffect(() => {
     if (sound && !setupOpen) return say(spokenNote(instrument, target, !single))
   }, [sound, setupOpen, instrument, target, single, session.prompt])
   useEffect(() => {
-    if (sound && phase === 'correct') ding()
+    if (sound && !setupOpen && phase === 'shown') return say(spokenPlace(instrument, target))
+  }, [sound, setupOpen, instrument, target, phase])
+  useEffect(() => {
+    if (sound && isAnswered(phase)) ding()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, session.prompt])
 

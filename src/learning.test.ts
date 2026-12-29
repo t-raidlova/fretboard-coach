@@ -1,6 +1,6 @@
 import { pickVoice } from './audio/voice'
 import { describe, expect, it } from 'vitest'
-import { endHeading, stringHint, wrongSentence, spokenNote } from './copy'
+import { endHeading, stringHint, wrongSentence, spokenNote, spokenPlace } from './copy'
 import { buildLessons, lessonPositions } from './lessons'
 import { isLessonDone, lessonCount, recommendedLesson, recordFirstTry, type Progress } from './progress'
 import { answer, nextPrompt, pickTarget, SESSION_LENGTH, startSession, type Session, comesBack, isOnOtherString, playedAt } from './session'
@@ -229,6 +229,10 @@ describe('voice', () => {
     expect(spokenNote(BASS, { string: 0, fret: 1 }, false)).toBe('F.') // not a lone "F": read as "capital F"
     expect(spokenNote(BASS, { string: 0, fret: 2 }, false)).toBe('F sharp.')
     expect(spokenNote(BASS, { string: 1, fret: 1 }, true)).toBe('B flat, A string')
+  })
+  it('says the place of a note that was missed twice', () => {
+    expect(spokenPlace(BASS, { string: 0, fret: 2 })).toBe('F sharp, 2nd fret.')
+    expect(spokenPlace(BASS, { string: 0, fret: 0 })).toBe('E, open string.')
   })
 })
 

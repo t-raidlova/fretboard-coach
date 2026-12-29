@@ -20,15 +20,20 @@ export const stringHint = (instrument: Instrument, string: number) => `on the ${
 // What the voice says. The string only when it can change from note to note.
 // The full stop matters: a voice reads a lone "C" as "capital C", but "C." as the letter.
 export const spokenNote = (instrument: Instrument, at: Position, withString: boolean) => {
-  const name = noteName(noteAt(instrument, at)).replace('♯', ' sharp').replace('♭', ' flat')
+  const name = spokenName(instrument, at)
   return withString ? `${name}, ${stringName(instrument, at.string)}` : `${name}.`
 }
+const spokenName = (instrument: Instrument, at: Position) => noteName(noteAt(instrument, at)).replace('♯', ' sharp').replace('♭', ' flat')
+
+// After the second miss: the place, for a player who isn't looking at the screen.
+export const spokenPlace = (instrument: Instrument, at: Position) => `${spokenName(instrument, at)}, ${fretName(at.fret)}.`
 
 // After a wrong tap: name what was tapped, nothing more (no direction: the player finds the note).
 export const wrongSentence = (instrument: Instrument, tapped: Position) => `That’s ${noteName(noteAt(instrument, tapped))}. Try again.`
 
 const ORDINALS = ['', '1st', '2nd', '3rd']
-const where = (name: string, fret: number) => `${name} is ${fret === 0 ? 'the open string' : `on the ${ORDINALS[fret] ?? `${fret}th`} fret`}.`
+const fretName = (fret: number) => (fret === 0 ? 'open string' : `${ORDINALS[fret] ?? `${fret}th`} fret`)
+const where = (name: string, fret: number) => `${name} is ${fret === 0 ? '' : 'on '}the ${fretName(fret)}.`
 
 // `act` is what the player does here: Click, Tap or Play.
 export const shownSentence = (name: string, fret: number, act: string) => `${where(name, fret)} ${act} it to go on.`
